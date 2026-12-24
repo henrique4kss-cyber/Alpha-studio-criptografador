@@ -2,9 +2,9 @@
 
 Proteja qualquer arquivo com senha, direto no navegador. Imagens, documentos, vídeos, áudios, projetos — o arquivo é processado **localmente**, sem envio para servidores.
 
-### 👉 [Usar agora: henrique4kss-cyber.github.io/Alpha-studio-criptografador](https://henrique4kss-cyber.github.io/Alpha-studio-criptografador/)
-
 ![Tela do Alpha Studio Criptografador](exemplo.jpg)
+
+### 👉 [Usar agora: henrique4kss-cyber.github.io/Alpha-studio-criptografador](https://henrique4kss-cyber.github.io/Alpha-studio-criptografador/)
 
 ## Como usar
 
