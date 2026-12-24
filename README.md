@@ -2,12 +2,14 @@
 
 Proteja qualquer arquivo com senha, direto no navegador. Imagens, documentos, vídeos, áudios, projetos — o arquivo é processado **localmente**, sem envio para servidores.
 
+### 👉 [Usar agora: henrique4kss-cyber.github.io/Alpha-studio-criptografador](https://henrique4kss-cyber.github.io/Alpha-studio-criptografador/)
+
 ![Tela do Alpha Studio Criptografador](exemplo.jpg)
 
 ## Como usar
 
 **Criptografar**
-1. Abra a página do Alpha Studio (link no topo deste repositório ou o arquivo `index.html`).
+1. Abra a [página do Alpha Studio](https://henrique4kss-cyber.github.io/Alpha-studio-criptografador/) ou o arquivo `index.html`.
 2. Escolha o arquivo original, de qualquer formato.
 3. Defina uma senha (mínimo de 8 caracteres) e confirme.
 4. Clique em **Criptografar e baixar .alpha**. O arquivo protegido é baixado no formato `.alpha`.
