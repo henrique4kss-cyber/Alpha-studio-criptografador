@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17191f">
+<title>Alpha Studio — Criptografador Universal</title>
+<style>
+:root{color-scheme:dark;--bg:#17191f;--panel:#222630;--field:#171b23;--line:#394150;--text:#eef1f6;--muted:#a5adbb;--blue:#3985f6;--green:#39bd91;--red:#ff646b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:30px 15px;background:radial-gradient(ellipse at 50% -20%,#26334b 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:700px}.head{display:flex;align-items:center;gap:13px;margin:0 0 22px}.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#3985f6,#1754b4);display:grid;place-items:center;font-size:23px;box-shadow:0 8px 25px #1260cf44}
+h1{font-size:21px;line-height:1.2;margin:0}.brand{color:#69a4ff}.sub{margin:5px 0 0;color:var(--muted);font-size:13px}
+.panel{background:linear-gradient(180deg,#252a35,#20242d);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 18px 50px #0003}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.tab{margin:0;background:#171b23;border:1px solid #465061;color:#c5cedb;box-shadow:none}.tab.active{background:#1e3e6b;border-color:#3985f6;color:#fff}
+label{display:block;margin:15px 0 7px;color:#c2c9d4;font-size:13px;font-weight:600}input[type=file],input[type=password]{width:100%;border:1px solid #465061;background:var(--field);color:var(--text);border-radius:9px;padding:11px;font:inherit;outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3985f622}
+.hint{font-size:12px;color:var(--muted);margin:7px 0 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{width:100%;margin-top:20px;border:0;border-radius:9px;background:linear-gradient(180deg,#3985f6,#2169d4);color:white;font-weight:700;font-size:14px;padding:13px;cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}
+.status{min-height:22px;margin:13px 0 0;font-size:13px;overflow-wrap:anywhere}.ok{color:var(--green)}.err{color:var(--red)}.busy{color:#9fc2ff}.progress{height:5px;background:#141820;border-radius:8px;overflow:hidden;margin-top:9px;display:none}.progress div{height:100%;width:0;background:var(--blue);transition:width .15s}
+.info{margin-top:19px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.info strong{color:#d9e0eb}.warn{margin-top:12px;padding:11px;border:1px solid #725a2b;background:#3a3020;border-radius:9px;color:#f0d59b;font-size:12px}
+footer{text-align:center;color:#778191;font-size:11px;margin:16px 0}
+@media(max-width:520px){body{padding:20px 11px}.panel{padding:17px}.row{grid-template-columns:1fr;gap:0}}
+</style></head>
+<body><main>
+<header class="head"><div class="logo">🔐</div><div><h1>Alpha <span class="brand">Studio</span></h1><p class="sub">Criptografador universal de arquivos</p></div></header>
+<section class="panel">
+<p style="margin:0 0 17px;color:#c2c9d4;font-size:13px">Proteja qualquer tipo de arquivo com senha. Imagens, documentos, vídeos, áudios, projetos e muito mais.</p>
+<div class="tabs"><button class="tab active" id="encTab" type="button">🔒 Criptografar</button><button class="tab" id="decTab" type="button">🔓 Descriptografar</button></div>
+<div id="encryptPanel">
+<label for="sourceFile">Arquivo original (qualquer formato)</label><input id="sourceFile" type="file">
+<p class="hint" id="sourceInfo">Selecione um arquivo do seu dispositivo.</p>
+<div class="row"><div><label for="pw">Senha</label><input id="pw" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div><div><label for="pw2">Confirmar senha</label><input id="pw2" type="password" autocomplete="new-password" placeholder="Repita a senha"></div></div>
+<button id="encryptBtn" type="button" disabled>Criptografar e baixar .alpha</button>
+</div>
+<div id="decryptPanel" hidden>
+<label for="alphaFile">Arquivo protegido (.alpha)</label><input id="alphaFile" type="file" accept=".alpha,application/octet-stream">
+<p class="hint" id="alphaInfo">Selecione um arquivo .alpha criado pelo Alpha Studio.</p>
+<label for="decryptPw">Senha</label><input id="decryptPw" type="password" autocomplete="current-password" placeholder="Senha usada na criptografia">
+<button id="decryptBtn" type="button" disabled>Descriptografar e recuperar original</button>
+</div>
+<div class="progress" id="progress"><div id="bar"></div></div><div class="status" id="msg" role="status" aria-live="polite"></div>
+<div class="info"><strong>Criptografia</strong><br>AES-256-GCM autenticado + PBKDF2-HMAC-SHA-256 (600.000 iterações), salt aleatório de 16 bytes e IV de 12 bytes. O formato .alpha guarda conteúdo e metadados (nome e tipo do arquivo) cifrados juntos, com o cabeçalho autenticado.<div class="warn"><strong>Importante:</strong> sem a senha, os dados não podem ser recuperados. Mantenha uma cópia de segurança. O navegador processa o arquivo localmente; nenhum upload é feito. Arquivos muito grandes podem exceder a memória disponível, pois esta versão processa cada arquivo em memória.</div></div>
+</section><footer>Alpha Studio · Processamento local · Sem envio para servidores</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const ITERATIONS=600000, MAGIC=new TextEncoder().encode('ALPHA02'), MAGIC_V1='ALPHA01';
+let source=null, alpha=null, mode='encrypt';
+function status(t,c=''){ $('msg').textContent=t;$('msg').className='status '+c; }
+function bytes(n){if(n<1024)return n+' bytes';if(n<1048576)return(n/1024).toFixed(1)+' KB';if(n<1073741824)return(n/1048576).toFixed(2)+' MB';return(n/1073741824).toFixed(2)+' GB';}
+function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+function progress(p,t){$('progress').style.display='block';$('bar').style.width=p+'%';if(t)status(t,'busy');}
+function finish(){setTimeout(()=>{$('progress').style.display='none';$('bar').style.width='0'},1200);$('encryptBtn').disabled=!source;$('decryptBtn').disabled=!alpha;}
+function switchMode(m){mode=m;$('encryptPanel').hidden=m!=='encrypt';$('decryptPanel').hidden=m!=='decrypt';$('encTab').classList.toggle('active',m==='encrypt');$('decTab').classList.toggle('active',m==='decrypt');status('');}
+$('encTab').onclick=()=>switchMode('encrypt');$('decTab').onclick=()=>switchMode('decrypt');
+$('sourceFile').onchange=()=>{source=$('sourceFile').files[0]||null;$('sourceInfo').textContent=source?source.name+' · '+bytes(source.size):'Selecione um arquivo do seu dispositivo.';$('encryptBtn').disabled=!source;status('');};
+$('alphaFile').onchange=()=>{alpha=$('alphaFile').files[0]||null;$('alphaInfo').textContent=alpha?alpha.name+' · '+bytes(alpha.size):'Selecione um arquivo .alpha criado pelo Alpha Studio.';$('decryptBtn').disabled=!alpha;status('');};
+async function derive(password,salt,usage){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,[usage]);}
+$('encryptBtn').onclick=async()=>{
+ if(!source)return;
+ const p=$('pw').value,p2=$('pw2').value;
+ if(!crypto.subtle){status('Este navegador não oferece Web Crypto. Atualize o navegador.','err');return;}
+ if(p.length<8){status('A senha precisa ter pelo menos 8 caracteres.','err');return;}
+ if(p!==p2){status('As senhas não coincidem.','err');return;}
+ $('encryptBtn').disabled=true;
+ try{
+  progress(8,'Lendo arquivo…');
+  const data=new Uint8Array(await source.arrayBuffer());
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  progress(18,'Derivando chave criptográfica…');
+  const key=await derive(p,salt,'encrypt');
+  progress(55,'Criptografando conteúdo…');
+  const meta=new TextEncoder().encode(JSON.stringify({name:source.name,type:source.type||'application/octet-stream',lastModified:source.lastModified||0}));
+  const plain=new Uint8Array(4+meta.length+data.length);
+  new DataView(plain.buffer).setUint32(0,meta.length,false);plain.set(meta,4);plain.set(data,4+meta.length);
+  const header=new Uint8Array(7+16+12);
+  header.set(MAGIC,0);header.set(salt,7);header.set(iv,23);
+  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:header},key,plain));
+  const out=new Uint8Array(header.length+cipher.length);out.set(header);out.set(cipher,header.length);
+  progress(90,'Preparando arquivo protegido…');
+  const name=source.name.replace(/\.[^.]+$/,'')||source.name;
+  save(new Blob([out],{type:'application/octet-stream'}),name+'.alpha');
+  $('pw').value='';$('pw2').value='';$('bar').style.width='100%';status('Criptografia concluída. Arquivo .alpha baixado.','ok');
+ }catch(e){console.error(e);status('Erro ao criptografar: '+(e.message||'falha inesperada.'),'err');}
+ finally{finish();}
+};
+$('decryptBtn').onclick=async()=>{
+ if(!alpha)return;const p=$('decryptPw').value;
+ if(!crypto.subtle){status('Este navegador não oferece Web Crypto. Atualize o navegador.','err');return;}
+ if(!p){status('Digite a senha.','err');return;}
+ $('decryptBtn').disabled=true;
+ try{
+  progress(8,'Lendo arquivo protegido…');
+  const raw=new Uint8Array(await alpha.arrayBuffer());
+  const magic=new TextDecoder().decode(raw.slice(0,7));
+  let meta,plain;
+  progress(22,'Derivando chave e verificando senha…');
+  if(magic==='ALPHA02'){
+    if(raw.length<51)throw new Error('Arquivo protegido corrompido.');
+    const header=raw.slice(0,35),salt=raw.slice(7,23),iv=raw.slice(23,35),cipher=raw.slice(35);
+    const key=await derive(p,salt,'decrypt');
+    progress(60,'Descriptografando e autenticando…');
+    const opened=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:header},key,cipher));
+    if(opened.length<4)throw new Error('Arquivo protegido corrompido.');
+    const metaLen=new DataView(opened.buffer,opened.byteOffset,opened.byteLength).getUint32(0,false);
+    if(metaLen>65536||4+metaLen>opened.length)throw new Error('Metadados inválidos.');
+    meta=JSON.parse(new TextDecoder().decode(opened.slice(4,4+metaLen)));
+    plain=opened.slice(4+metaLen);
+  }else if(magic===MAGIC_V1){
+    if(raw.length<55)throw new Error('Formato .alpha inválido ou não reconhecido.');
+    const metaLen=new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getUint32(7,false);
+    const saltStart=11+metaLen,ivStart=saltStart+16,dataStart=ivStart+12;
+    if(metaLen>65536||dataStart>raw.length-16)throw new Error('Arquivo protegido corrompido.');
+    meta=JSON.parse(new TextDecoder().decode(raw.slice(11,saltStart)));
+    const salt=raw.slice(saltStart,ivStart),iv=raw.slice(ivStart,dataStart),cipher=raw.slice(dataStart);
+    const key=await derive(p,salt,'decrypt');
+    progress(60,'Descriptografando e autenticando…');
+    plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher));
+  }else throw new Error('Formato .alpha inválido ou não reconhecido.');
+  if(typeof meta.name!=='string'||meta.name.length>1024)throw new Error('Metadados inválidos.');
+  progress(90,'Restaurando arquivo original…');
+  save(new Blob([plain],{type:meta.type||'application/octet-stream'}),meta.name);
+  $('decryptPw').value='';$('bar').style.width='100%';status('Arquivo recuperado: '+meta.name,'ok');
+ }catch(e){console.error(e);status('Não foi possível recuperar. Senha incorreta ou arquivo danificado.','err');}
+ finally{finish();}
+};
+</script></body></html>
